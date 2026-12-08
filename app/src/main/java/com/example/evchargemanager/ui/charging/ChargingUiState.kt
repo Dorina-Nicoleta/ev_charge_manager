@@ -1,0 +1,19 @@
+package com.example.evchargemanager.ui.charging
+
+data class ChargingUiState(
+    val currentSoc: Int = 62,
+    val targetSoc: Int = 80,
+    val timeRemainingMin: Int = 34,
+    val powerKw: Double = 125.0,
+    val energyAddedKwh: Double = 28.0,
+    val estimatedRangeKm: Int = 310,
+    val sessionStartTime: String = "9:50 AM",
+    val isCharging: Boolean = true,
+    val scheduledChargingEnabled: Boolean = false,
+    val scheduledTime: String = "11:00 PM",
+    val scheduledDays: List<String> = emptyList(),
+    val interruptionReason: String? = null,
+    val showInterruptedDialog: Boolean = false,
+    val showChargingCompleteDialog: Boolean = false,
+    val errorMessage: String? = null // ← Adaugă această linie
+)

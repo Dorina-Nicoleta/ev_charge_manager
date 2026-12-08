@@ -1,0 +1,250 @@
+package com.example.evchargemanager.ui.charging
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.evchargemanager.R
+import com.example.evchargemanager.ui.charging.dialogs.*
+import com.example.evchargemanager.ui.components.SessionRow
+import com.example.evchargemanager.ui.components.StatItem
+
+@Composable
+fun ChargingScreen(
+    uiState: ChargingUiState,
+    onSetChargeLimit: (Int) -> Unit,
+    onSetSchedule: (Boolean, String, List<String>) -> Unit,
+    onStopCharging: () -> Unit,
+    onInterruptCharging: () -> Unit,
+    onResumeCharging: () -> Unit,
+    onDismissInterrupted: () -> Unit,
+    onDismissChargingComplete: () -> Unit, // ← Adaugi asta
+    modifier: Modifier = Modifier
+) {
+    var showChargeLimitDialog by remember { mutableStateOf(false) }
+    var showScheduledDialog by remember { mutableStateOf(false) }
+    var showStopDialog by remember { mutableStateOf(false) }
+    //var showInterruptDialog by remember { mutableStateOf(false) }
+    //var showChargingCompleteDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Color(0xFFE9EEF2))
+            .padding(horizontal = 24.dp, vertical = 12.dp)
+    ) {
+
+        // 1. CHARGING INFORMATION
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Charging", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
+                Text(
+                    "${uiState.timeRemainingMin} min remaining",
+                    fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830)
+                )
+                Text(
+                    "to reach ${uiState.targetSoc}%",
+                    fontSize = 12.sp, color = Color(0xFF697782)
+                )
+            }
+
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("${uiState.currentSoc}", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
+                Text("%", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
+            }
+
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { showStopDialog = true },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFD4DAE0),
+                        contentColor = Color(0xFF202830)
+                    )
+                ) { Text("Stop Charging") }
+            }
+        }
+
+        // 2. IMAGE
+        Image(
+            painter = painterResource(id = R.drawable.electric_car),
+            contentDescription = "Electric car charging",
+            modifier = Modifier.fillMaxWidth().weight(3f),
+            contentScale = ContentScale.Fit
+        )
+
+        // 3. STATISTICS
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(0.8f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            StatItem("${uiState.powerKw.toInt()} kW", "Charging Power", Modifier.weight(1f))
+            VerticalDivider(modifier = Modifier.height(48.dp), color = Color(0xFFCCD3DA))
+            StatItem("+${uiState.energyAddedKwh.toInt()} kWh", "Energy Added", Modifier.weight(1f))
+            VerticalDivider(modifier = Modifier.height(48.dp), color = Color(0xFFCCD3DA))
+            StatItem("${uiState.timeRemainingMin} min", "Time Remaining", Modifier.weight(1f))
+            VerticalDivider(modifier = Modifier.height(48.dp), color = Color(0xFFCCD3DA))
+            StatItem("${uiState.estimatedRangeKm} km", "Estimated Range ⓘ", Modifier.weight(1f))
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // 4. BOTTOM CARDS
+        Row(
+            modifier = Modifier.fillMaxWidth().weight(1.5f),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // CARD 1
+            Card(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F9FB))
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { showChargeLimitDialog = true },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(26.dp))
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Charge Limit", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Set the maximum charge level", fontSize = 11.sp, color = Color.Gray)
+                        }
+                        Text("${uiState.targetSoc}%", fontSize = 14.sp)
+                        Icon(Icons.Default.ChevronRight, null, modifier = Modifier.size(20.dp))
+                    }
+
+                    HorizontalDivider(color = Color(0xFFE0E5E9))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable { showScheduledDialog = true },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.CalendarMonth, null, modifier = Modifier.size(26.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Scheduled Charging", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Charge during off-peak hours", fontSize = 11.sp, color = Color.Gray)
+                        }
+                        Text(
+                            text = if (uiState.scheduledChargingEnabled) uiState.scheduledTime else "Off",
+                            fontSize = 14.sp
+                        )
+                        Icon(Icons.Default.ChevronRight, null, modifier = Modifier.size(20.dp))
+                    }
+                }
+            }
+
+            // CARD 2
+            Card(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F9FB))
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.AutoMirrored.Filled.ShowChart, null, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text("Charging Session", fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Icon(Icons.Default.ChevronRight, null, modifier = Modifier.size(20.dp))
+                    }
+                    HorizontalDivider(color = Color(0xFFE0E5E9))
+                    SessionRow("Session Started", uiState.sessionStartTime)
+                    SessionRow("Duration", "${uiState.timeRemainingMin} min")
+                    SessionRow("Energy Added", "${uiState.energyAddedKwh.toInt()} kWh")
+                    SessionRow("Average Power", "${uiState.powerKw.toInt()} kW")
+                }
+            }
+        }
+    }
+
+    // DIALOGS
+    if (showChargeLimitDialog) {
+        ChargeLimitDialog(
+            onDismiss = { showChargeLimitDialog = false },
+            onSave = { percent ->
+                onSetChargeLimit(percent.toInt())
+                showChargeLimitDialog = false
+            }
+        )
+    }
+
+    if (showScheduledDialog) {
+        ScheduledChargingDialog(
+            onDismiss = { showScheduledDialog = false },
+            onSave = { enabled, time, selectedDays ->
+                onSetSchedule(enabled, time, selectedDays)
+                showScheduledDialog = false
+            }
+        )
+    }
+
+    if (showStopDialog) {
+        StopChargingDialog(
+            onDismiss = { showStopDialog = false },
+            onConfirm = {
+                onStopCharging()
+                showStopDialog = false
+            }
+        )
+    }
+
+    if (uiState.showInterruptedDialog) {
+        ChargingInterruptedDialog(
+            onDismiss = { onResumeCharging() },
+            onConfirm = { onDismissInterrupted() }
+        )
+    }
+
+    if (uiState.showChargingCompleteDialog) {
+        ChargingCompleteDialog(
+            onDismiss = { onDismissChargingComplete() },
+            onConfirm = { onDismissChargingComplete() }
+        )
+    }
+}
+
+@Preview(widthDp = 1408, heightDp = 792)
+@Composable
+fun ChargingScreenPreview() {
+    ChargingScreen(
+        uiState = ChargingUiState(),
+        onSetChargeLimit = {},
+        onSetSchedule = { _, _, _ -> },
+        onInterruptCharging = {},
+        onResumeCharging = {},
+        onStopCharging = {},
+        onDismissInterrupted = {},
+        onDismissChargingComplete = {}
+    )
+}
+
