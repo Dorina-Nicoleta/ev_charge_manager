@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -20,21 +21,23 @@ fun StatItem(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier.padding(horizontal = 12.dp),
+        modifier = modifier.padding(horizontal = 34.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
             value,
-            fontSize = 23.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Color(0xFF202830)
+            color = Color(0xFF202830),
+            textAlign = TextAlign.Center
         )
 
         Text(
             label,
-            fontSize = 13.sp,
-            color = Color(0xFF697782)
+            fontSize = 11.sp,
+            color = Color(0xFF697782),
+            textAlign = TextAlign.Center
         )
     }
 }

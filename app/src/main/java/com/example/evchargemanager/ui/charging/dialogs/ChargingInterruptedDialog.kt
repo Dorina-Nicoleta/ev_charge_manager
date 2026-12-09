@@ -88,7 +88,7 @@ fun ChargingInterruptedDialog(
                         }
 
                         Text(
-                            text = "Interrupt Charging",
+                            text = "Charging Interrupted",
                             modifier = Modifier.align(Alignment.Center),
                             fontSize = 19.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -160,21 +160,10 @@ fun ChargingInterruptedDialog(
 
                     Spacer(Modifier.height(18.dp))
 
-                    // CONFIRMATION MESSAGE
-                    Text(
-                        text = "Are you sure you want to interrupt charging?",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = darkText,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(Modifier.height(7.dp))
-
                     // DESCRIPTION
                     Text(
-                        text = "Charging will be interrupted now. You can resume charging\n" +
-                                "at any time by tapping Start Charging.",
+                        text = "Unable to continue charging\n" +
+                                "Please check the charging cable and power supply.",
                         fontSize = 14.sp,
                         lineHeight = 19.sp,
                         color = secondaryText,
@@ -189,7 +178,7 @@ fun ChargingInterruptedDialog(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
 
-                        // CANCEL
+                        // CLOSE
                         Button(
                             onClick = onDismiss,
                             modifier = Modifier
@@ -205,13 +194,13 @@ fun ChargingInterruptedDialog(
                             )
                         ) {
                             Text(
-                                text = "Cancel",
+                                text = "Close",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
 
-                        // STOP CHARGING
+                        // RETRY
                         Button(
                             onClick = onConfirm,
                             modifier = Modifier
@@ -227,7 +216,7 @@ fun ChargingInterruptedDialog(
                             )
                         ) {
                             Text(
-                                text = "Interrupt Charging",
+                                text = "Retry",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
