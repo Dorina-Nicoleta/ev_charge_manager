@@ -23,13 +23,13 @@ fun SessionRow(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             color = Color(0xFF697782)
         )
 
         Text(
             text = value,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             color = Color(0xFF697782)
         )
     }

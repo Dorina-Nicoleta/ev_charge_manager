@@ -76,14 +76,10 @@ fun ScheduledChargingDialog(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-
-            val dialogWidth = maxWidth * 0.5f
-            val dialogHeight = maxHeight * 0.95f
-
             Card(
                 modifier = Modifier
-                    .width(dialogWidth)
-                    .height(dialogHeight),
+                    .width(maxWidth * 0.5f)
+                    .height(maxHeight * 0.95f),
                 shape = RoundedCornerShape(13.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = Color(0xFFF0F1F5)
@@ -143,13 +139,14 @@ fun ScheduledChargingDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .height(36.dp)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
                                 "Scheduled Charging",
-                                fontSize = 16.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = darkText
                             )
@@ -184,126 +181,118 @@ fun ScheduledChargingDialog(
                             // TIME SELECTOR
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.Top
                             ) {
                                 Text(
                                     "Start Charging At",
                                     modifier = Modifier.weight(1f),
-                                    fontSize = 16.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = darkText
                                 )
 
-                                   // ARROWS UP
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally){
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    // ── Column HH ──────────────────────────────
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(
+                                            Icons.Default.KeyboardArrowUp,
+                                            contentDescription = "Increase hour",
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clickable { hour = if (hour == 12) 1 else hour + 1 },
+                                            tint = Color(0xFF505B6B)
+                                        )
+
+                                        Box(
+                                            modifier = Modifier
+                                                .background(Color(0xFFDDE2E9), RoundedCornerShape(8.dp))
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
                                         ) {
-                                            Spacer(Modifier.width(2.dp))
-                                            Icon(
-                                                Icons.Default.KeyboardArrowUp,
-                                                contentDescription = "Increase hour",
-                                                modifier = Modifier
-                                                    .size(16.dp)
-                                                    .clickable {
-                                                        hour = if (hour == 12) 1 else hour + 1
-                                                    },
-                                                tint = Color(0xFF505B6B)
-                                            )
-
-                                            Spacer(Modifier.width(5.dp))
-
-                                            Icon(
-                                                Icons.Default.KeyboardArrowUp,
-                                                contentDescription = "Increase minute",
-                                                modifier = Modifier
-                                                    .size(16.dp)
-                                                    .clickable {
-                                                        minute = (minute + 1) % 60
-                                                    },
-                                                tint = Color(0xFF505B6B)
-                                            )
-
-                                            Spacer(Modifier.width(35.dp))
-
-
-                                    }
-
-                                    // GREY BOX
-                                    Box(
-                                        modifier = Modifier
-                                            .background(
-                                                Color(0xFFDDE2E9),
-                                                RoundedCornerShape(8.dp)
-                                            )
-                                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                        ) {
-                                            Text(text = "%02d".format(hour),
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = Color.Black
-                                            )
-
                                             Text(
-                                                ":",
-                                                fontSize = 14.sp,
+                                                text = "%02d".format(hour),
+                                                fontSize = 20.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = Color.Black
-                                            )
-
-                                            Text(text = "%02d".format(minute),
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = Color.Black
-                                            )
-
-                                            Text(text = if (isPM) "PM" else "AM",
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = Color.Black,
-                                                modifier = Modifier.clickable {
-                                                    isPM = !isPM
-                                                }
                                             )
                                         }
-                                    }
 
-                                    // ARROWS DOWN
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                    ){
-                                        Spacer(Modifier.width(2.dp))
                                         Icon(
                                             Icons.Default.KeyboardArrowDown,
                                             contentDescription = "Decrease hour",
                                             modifier = Modifier
-                                                .size(16.dp)
-                                                .clickable {
-                                                    hour = if (hour == 1) 12 else hour - 1
-                                                },
+                                                .size(20.dp)
+                                                .clickable { hour = if (hour == 1) 12 else hour - 1 },
                                             tint = Color(0xFF505B6B)
                                         )
-                                        Spacer(Modifier.width(5.dp))
+                                    }
+
+                                    // ── Separator ":" ───────────────────────────
+                                    Text(
+                                        ":",
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color.Black
+                                    )
+
+                                    // ── Column MM ──────────────────────────────
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(
+                                            Icons.Default.KeyboardArrowUp,
+                                            contentDescription = "Increase minute",
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clickable { minute = (minute + 1) % 60 },
+                                            tint = Color(0xFF505B6B)
+                                        )
+
+                                        Box(
+                                            modifier = Modifier
+                                                .background(Color(0xFFDDE2E9), RoundedCornerShape(8.dp))
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        ) {
+                                            Text(
+                                                text = "%02d".format(minute),
+                                                fontSize = 20.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = Color.Black
+                                            )
+                                        }
+
                                         Icon(
                                             Icons.Default.KeyboardArrowDown,
                                             contentDescription = "Decrease minute",
                                             modifier = Modifier
-                                                .size(16.dp)
-                                                .clickable {
-                                                    minute = if (minute == 0) 59 else minute - 1
-                                                },
+                                                .size(20.dp)
+                                                .clickable { minute = if (minute == 0) 59 else minute - 1 },
                                             tint = Color(0xFF505B6B)
                                         )
-                                        Spacer(Modifier.width(35.dp))
                                     }
 
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Spacer(Modifier.height(20.dp))
+
+                                        Box(
+                                            modifier = Modifier
+                                                .background(Color(0xFFDDE2E9), RoundedCornerShape(8.dp))
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                                .clickable { isPM = !isPM }
+                                        ) {
+                                            Text(
+                                                text = if (isPM) "PM" else "AM",
+                                                fontSize = 20.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = Color.Black
+                                            )
+                                        }
+
+                                        Spacer(Modifier.height(20.dp))
+                                    }
                                 }
+
+                                Spacer(Modifier.weight(0.4f))
                             }
 
                             // REPEAT
@@ -339,6 +328,8 @@ fun ScheduledChargingDialog(
                                                 }
                                             },
                                         contentAlignment = Alignment.Center
+
+
                                     ) {
                                         Text(
                                             day,
@@ -348,6 +339,7 @@ fun ScheduledChargingDialog(
                                             else secondaryText
                                         )
                                     }
+                                    Spacer(Modifier.width(5.dp))
                                 }
                             }
                         }

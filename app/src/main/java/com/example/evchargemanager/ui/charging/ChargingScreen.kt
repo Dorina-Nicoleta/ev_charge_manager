@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.*
@@ -50,42 +51,52 @@ fun ChargingScreen(
 
         // 1. CHARGING INFORMATION
         Row(
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            modifier = Modifier.fillMaxWidth().weight(1.4f),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Charging", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
+                Spacer(modifier = Modifier.height(7.dp))
                 Text(
                     "${uiState.timeRemainingMin} min remaining",
-                    fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830)
+                    fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830)
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     "to reach ${uiState.targetSoc}%",
-                    fontSize = 12.sp, color = Color(0xFF697782)
+                    fontSize = 14.sp, color = Color(0xFF697782)
                 )
             }
 
             Row(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Bottom
             ) {
-                Text("${uiState.currentSoc}", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
-                Text("%", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
+                Text("${uiState.currentSoc}", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
+                Text("%", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
             }
 
             Row(
                 modifier = Modifier.weight(1f),
                 horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
                 Button(
                     onClick = { showStopDialog = true },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFD4DAE0),
-                        contentColor = Color(0xFF202830)
-                    )
-                ) { Text("Stop Charging") }
+                        contentColor = Color(0xFF202830)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .width(200.dp)
+                        .height(40.dp),
+                    contentPadding = PaddingValues(0.dp)
+                ) { Text(
+                    text = "Stop Charging",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                ) }
             }
         }
 
@@ -93,21 +104,21 @@ fun ChargingScreen(
         Image(
             painter = painterResource(id = R.drawable.electric_car),
             contentDescription = "Electric car charging",
-            modifier = Modifier.fillMaxWidth().weight(3f),
+            modifier = Modifier.fillMaxWidth().weight(2.6f),
             contentScale = ContentScale.Fit
         )
 
         // 3. STATISTICS
         Row(
-            modifier = Modifier.fillMaxWidth().weight(0.8f),
+            modifier = Modifier.fillMaxWidth().weight(0.6f),
             verticalAlignment = Alignment.CenterVertically
         ) {
             StatItem("${uiState.powerKw.toInt()} kW", "Charging Power", Modifier.weight(1f))
-            VerticalDivider(modifier = Modifier.height(48.dp), color = Color(0xFFCCD3DA))
+            VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
             StatItem("+${uiState.energyAddedKwh.toInt()} kWh", "Energy Added", Modifier.weight(1f))
-            VerticalDivider(modifier = Modifier.height(48.dp), color = Color(0xFFCCD3DA))
+            VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
             StatItem("${uiState.timeRemainingMin} min", "Time Remaining", Modifier.weight(1f))
-            VerticalDivider(modifier = Modifier.height(48.dp), color = Color(0xFFCCD3DA))
+            VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
             StatItem("${uiState.estimatedRangeKm} km", "Estimated Range ⓘ", Modifier.weight(1f))
         }
 
@@ -115,7 +126,7 @@ fun ChargingScreen(
 
         // 4. BOTTOM CARDS
         Row(
-            modifier = Modifier.fillMaxWidth().weight(1.5f),
+            modifier = Modifier.fillMaxWidth().weight(1.8f),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // CARD 1
@@ -164,7 +175,7 @@ fun ChargingScreen(
 
             // CARD 2
             Card(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1.1f).fillMaxHeight(),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F9FB))
             ) {
                 Column(
@@ -178,9 +189,13 @@ fun ChargingScreen(
                         Icon(Icons.Default.ChevronRight, null, modifier = Modifier.size(20.dp))
                     }
                     HorizontalDivider(color = Color(0xFFE0E5E9))
+                    Spacer(modifier = Modifier.height(4.dp))
                     SessionRow("Session Started", uiState.sessionStartTime)
+                    Spacer(modifier = Modifier.height(2.dp))
                     SessionRow("Duration", "${uiState.timeRemainingMin} min")
+                    Spacer(modifier = Modifier.height(2.dp))
                     SessionRow("Energy Added", "${uiState.energyAddedKwh.toInt()} kWh")
+                    Spacer(modifier = Modifier.height(2.dp))
                     SessionRow("Average Power", "${uiState.powerKw.toInt()} kW")
                 }
             }
@@ -220,8 +235,8 @@ fun ChargingScreen(
 
     if (uiState.showInterruptedDialog) {
         ChargingInterruptedDialog(
-            onDismiss = { onResumeCharging() },
-            onConfirm = { onDismissInterrupted() }
+            onDismiss = { onDismissInterrupted() },
+            onConfirm = { onResumeCharging() }
         )
     }
 
