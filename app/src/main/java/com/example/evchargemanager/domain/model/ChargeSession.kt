@@ -5,6 +5,6 @@ data class ChargeSession(
     val startTime: Long,
     val endTime: Long?,
     val energyAddedKwh: Double,
-    val startSoc: Int,
-    val endSoc: Int
+    val startSoc: Double,
+    val endSoc: Double
 )

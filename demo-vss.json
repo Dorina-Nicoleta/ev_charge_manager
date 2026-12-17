@@ -1,0 +1,92 @@
+{
+  "Vehicle": {
+    "type": "branch",
+    "description": "Vehicle signals for EVChargeManager.",
+    "children": {
+      "Speed": {
+        "type": "sensor",
+        "datatype": "float",
+        "unit": "km/h",
+        "min": 0.0,
+        "max": 250.0,
+        "description": "Current vehicle speed."
+      },
+      "Battery": {
+        "type": "branch",
+        "description": "Battery information.",
+        "children": {
+          "CurrentSOC": {
+            "type": "sensor",
+            "datatype": "float",
+            "unit": "%",
+            "min": 0.0,
+            "max": 100.0,
+            "description": "Current battery state of charge."
+          },
+          "Capacity": {
+            "type": "sensor",
+            "datatype": "float",
+            "unit": "kWh",
+            "min": 0.0,
+            "description": "Total battery capacity."
+          },
+          "Consumption": {
+            "type": "sensor",
+            "datatype": "float",
+            "unit": "kWh/100km",
+            "min": 0.0,
+            "description": "Average energy consumption."
+          },
+          "EnergyAdded": {
+            "type": "sensor",
+            "datatype": "float",
+            "unit": "kWh",
+            "min": 0.0,
+            "description": "Energy added during the charging session."
+          }
+        }
+      },
+      "Charging": {
+        "type": "branch",
+        "description": "Charging status and controls.",
+        "children": {
+          "IsCharging": {
+            "type": "sensor",
+            "datatype": "boolean",
+            "description": "True when the vehicle is charging."
+          },
+          "ChargingPower": {
+            "type": "sensor",
+            "datatype": "float",
+            "unit": "kW",
+            "min": 0.0,
+            "description": "Current charging power."
+          },
+          "ChargeLimit": {
+            "type": "actuator",
+            "datatype": "float",
+            "unit": "%",
+            "min": 0.0,
+            "max": 100.0,
+            "description": "Requested charging limit."
+          },
+          "StopCharging": {
+            "type": "actuator",
+            "datatype": "boolean",
+            "description": "Command to stop charging."
+          },
+          "StartCharging": {
+            "type": "actuator",
+            "datatype": "boolean",
+            "description": "Command to start charging."
+          },
+          "InterruptCharging": {
+            "type": "actuator",
+            "datatype": "boolean",
+            "description": "External request to interrupt charging."
+          }
+        }
+      }
+    }
+  }
+}

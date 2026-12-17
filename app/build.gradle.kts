@@ -1,6 +1,9 @@
+import com.google.protobuf.gradle.*
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    id("com.google.protobuf")
 }
 
 android {
@@ -37,9 +40,24 @@ android {
     buildFeatures {
         compose = true
     }
+    /*composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.14"
+    }*/
+
+    packaging {
+        resources.excludes += setOf(
+            "META-INF/AL2.0",
+            "META-INF/LGPL2.1",
+            "META-INF/INDEX.LIST",
+            "META-INF/DEPENDENCIES"
+        )
+    }
+
 }
 
 dependencies {
+
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.compose.material:material-icons-extended")
     implementation(platform(libs.androidx.compose.bom))
@@ -52,7 +70,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.material3)
+    //implementation(libs.androidx.material3)
     implementation(libs.material)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -61,4 +79,34 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    // Generated KUKSA VAL v2 client: no hand-written protobuf byte parsing remains.
+    implementation("io.grpc:grpc-okhttp:1.65.1")
+    implementation("io.grpc:grpc-protobuf-lite:1.65.1")
+    implementation("io.grpc:grpc-stub:1.65.1")
+    implementation("com.google.protobuf:protobuf-javalite:3.25.3")
+    compileOnly("javax.annotation:javax.annotation-api:1.3.2")
+
 }
+
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:3.25.3"
+    }
+    plugins {
+        create("grpc") {
+            artifact = "io.grpc:protoc-gen-grpc-java:1.65.1"
+        }
+    }
+    generateProtoTasks {
+        all().configureEach {
+            builtins {
+                id("java") { option("lite") }
+            }
+            plugins {
+                id("grpc") { option("lite") }
+            }
+        }
+    }
+}
+

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.evchargemanager.domain.usecase.InterruptCharging
 import com.example.evchargemanager.domain.usecase.ObserveCharging
+import com.example.evchargemanager.domain.usecase.ResumeCharging
 import com.example.evchargemanager.domain.usecase.SetChargeLimit
 import com.example.evchargemanager.domain.usecase.StopCharging
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,64 +12,40 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.evchargemanager.car.KuksaValClient
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.util.Log
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class ChargingViewModel(
     private val observeCharging: ObserveCharging,
     private val setChargeLimitUseCase: SetChargeLimit,
     private val stopChargingUseCase: StopCharging,
-    private val interruptChargingUseCase: InterruptCharging
+    private val interruptChargingUseCase: InterruptCharging,
+    private val resumeChargingUseCase: ResumeCharging,
+    private val kuksaClient: KuksaValClient
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChargingUiState())
     val uiState: StateFlow<ChargingUiState> = _uiState.asStateFlow()
 
     private var hasShownCompleteDialog = false
-
-    init {
-        // 2.Collect data from CarPropertyFlows throw UseCase
-        viewModelScope.launch {
-            observeCharging().collect { status ->
-                // 1. update with new data
-                _uiState.update { currentState ->
-                    currentState.copy(
-                        currentSoc = status.currentSoc,
-                        targetSoc = status.targetSoc,
-                        isCharging = status.isCharging,
-                        powerKw = status.powerKw,
-                        energyAddedKwh = status.energyAddedKwh,
-                        timeRemainingMin = status.estimatedTimeMin
-                    )
-                }
-
-                if (status.errorReason != null) {
-                    _uiState.update {
-                        it.copy(
-                            showInterruptedDialog = true,
-                            interruptionReason = status.errorReason
-                        )
-                    }
-                }
-
-                // check if charging is complete
-                if (status.currentSoc >= status.targetSoc && !status.isCharging && !hasShownCompleteDialog) {
-                    _uiState.update { it.copy(showChargingCompleteDialog = true) }
-                    hasShownCompleteDialog = true
-                }
-            }
-        }
-    }
-
+    private var isStoppedByUser = false
+    private var sessionStartMillis: Long? = null
 
     fun setChargeLimit(limit: Int) {
+        // Actualizează local imediat (UI responsive)
+        _uiState.update { it.copy(targetSoc = limit.toDouble()) }
+        hasShownCompleteDialog = false
+
+        // Trimite comanda către Kuksa (opțional)
         viewModelScope.launch {
-            // Call UseCase-ul (to validate and sent command to Repository)
             setChargeLimitUseCase(limit)
-                .onSuccess {
-                    _uiState.update { it.copy(targetSoc = limit) }
-                    hasShownCompleteDialog = false
-                }
                 .onFailure { error ->
-                    _uiState.update { it.copy(errorMessage = error.message) }
+                    Log.w("ChargingViewModel", "setChargeLimit actuate failed: ${error.message}")
                 }
         }
     }
@@ -85,12 +62,13 @@ class ChargingViewModel(
 
     fun stopCharging() {
         viewModelScope.launch {
-            // call UseCase
             stopChargingUseCase()
                 .onSuccess {
+                    isStoppedByUser = true
                     _uiState.update {
                         it.copy(
                             isCharging = false,
+                            powerKw = 0.0,
                             interruptionReason = null,
                             showInterruptedDialog = false,
                             errorMessage = null
@@ -126,8 +104,9 @@ class ChargingViewModel(
 
     fun resumeCharging() {
         viewModelScope.launch {
-            setChargeLimitUseCase(_uiState.value.targetSoc) // restart charging
+            resumeChargingUseCase()
                 .onSuccess {
+                    isStoppedByUser = false
                     _uiState.update {
                         it.copy(
                             isCharging = true,
@@ -155,5 +134,106 @@ class ChargingViewModel(
 
     fun dismissChargingCompleteDialog() {
         _uiState.update { it.copy(showChargingCompleteDialog = false) }
+    }
+
+    fun connectToKuksa() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(kuksaStatus = "Connecting...") }
+            Log.i("KUKSA", "Connecting to 10.0.2.2:55555")
+
+            try {
+                val serverInfo = withContext(Dispatchers.IO) {
+                    kuksaClient.connect(host = "10.0.2.2", port = 55555)
+                }
+
+                _uiState.update { it.copy(kuksaStatus = "Connected: $serverInfo") }
+                Log.i("KUKSA", "Connection successful: $serverInfo")
+
+                observeCharging().collect { status ->
+                    val effectiveIsCharging = if (isStoppedByUser) false else status.isCharging
+                    val effectivePowerKw = if (isStoppedByUser) 0.0 else status.powerKw
+
+                    val currentTargetSoc = _uiState.value.targetSoc
+
+                    // Timp rămas până la încărcare: 1% = 2 "minute" simulate
+                    // (fiecare secundă reală = 1 minut în simulare)
+                    val remainingChargeMin = if (
+                        effectiveIsCharging &&
+                        status.currentSoc < currentTargetSoc
+                    ) {
+                        val remainingPercent = currentTargetSoc - status.currentSoc
+                        (remainingPercent * 2.0).toInt().coerceAtLeast(1)
+                    } else 0
+
+                    // Timp rămas până la descărcare (minute)
+                    val remainingDischargeMin = if (status.currentSoc > 0.0) {
+                        val capacity = if (status.batteryCapacityKwh > 0.0) status.batteryCapacityKwh else 75.0
+                        val consumption = if (status.consumptionKwhPer100Km > 0.0) status.consumptionKwhPer100Km else 15.0
+                        val speed = if (status.speedKmh > 0.0) status.speedKmh else 60.0
+                        val energyRemaining = status.currentSoc / 100.0 * capacity
+                        val consumptionPerKm = consumption / 100.0
+                        val hours = energyRemaining / (consumptionPerKm * speed)
+                        (hours * 60).toInt().coerceAtLeast(0)
+                    } else 0
+
+                    // Autonomie estimată (km)
+                    val estimatedRangeKm = if (status.consumptionKwhPer100Km > 0.0 && status.batteryCapacityKwh > 0.0) {
+                        val energyRemaining = status.currentSoc / 100.0 * status.batteryCapacityKwh
+                        (energyRemaining / status.consumptionKwhPer100Km * 100.0).toInt().coerceAtLeast(0)
+                    } else 0
+
+                    // Detectează începutul sesiunii
+                    if (effectiveIsCharging && sessionStartMillis == null) {
+                        sessionStartMillis = System.currentTimeMillis()
+                    }
+
+                    val sessionStartText = sessionStartMillis?.let {
+                        SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(it))
+                    } ?: "—"
+
+                    val speed = if (status.speedKmh > 0.0) status.speedKmh else 90.0
+
+                    _uiState.update { currentState ->
+                        currentState.copy(
+                            currentSoc = status.currentSoc,
+                            isCharging = effectiveIsCharging,
+                            powerKw = effectivePowerKw,
+                            energyAddedKwh = status.energyAddedKwh,
+                            timeRemainingMin = remainingChargeMin,
+                            timeToEmptyMin = (estimatedRangeKm / speed * 60).toInt(),
+                            estimatedRangeKm = estimatedRangeKm,
+                            sessionStartTime = sessionStartText
+                        )
+                    }
+
+                    if (status.errorReason != null) {
+                        _uiState.update {
+                            it.copy(
+                                showInterruptedDialog = true,
+                                interruptionReason = status.errorReason
+                            )
+                        }
+                    }
+
+                    if (
+                        status.currentSoc >= _uiState.value.targetSoc &&
+                        !effectiveIsCharging &&
+                        !hasShownCompleteDialog
+                    ) {
+                        _uiState.update { it.copy(showChargingCompleteDialog = true) }
+                        hasShownCompleteDialog = true
+                    }
+                }
+
+            } catch (e: Exception) {
+                _uiState.update { it.copy(kuksaStatus = "Error: ${e.message}") }
+                Log.e("KUKSA", "Connection failed", e)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        kuksaClient.close()
+        super.onCleared()
     }
 }

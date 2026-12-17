@@ -8,4 +8,5 @@ interface VehicleEnergyRepository {
     suspend fun setChargeLimit(limit: Int): Result<Unit>
     suspend fun stopCharging(): Result<Unit>
     suspend fun interruptCharging(): Result<Unit>
+    suspend fun resumeCharging(): Result<Unit>
 }
