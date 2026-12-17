@@ -16,6 +16,8 @@ data class ChargingUiState(
     val interruptionReason: String? = null,
     val showInterruptedDialog: Boolean = false,
     val showChargingCompleteDialog: Boolean = false,
+    val isStoppedByUser: Boolean = false,
+    val sessionDurationMin: Int = 0,
     val errorMessage: String? = null,
     // KUKSA connection status
     val kuksaStatus: String = "Disconnected"
