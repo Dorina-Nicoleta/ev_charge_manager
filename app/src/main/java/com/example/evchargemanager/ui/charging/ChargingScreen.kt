@@ -30,10 +30,10 @@ fun ChargingScreen(
     onSetChargeLimit: (Int) -> Unit,
     onSetSchedule: (Boolean, String, List<String>) -> Unit,
     onStopCharging: () -> Unit,
-    onInterruptCharging: () -> Unit,
+    //onInterruptCharging: () -> Unit,
     onResumeCharging: () -> Unit,
     onDismissInterrupted: () -> Unit,
-    onDismissChargingComplete: () -> Unit, // ← Adaugi asta
+    onDismissChargingComplete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showChargeLimitDialog by remember { mutableStateOf(false) }
@@ -49,23 +49,32 @@ fun ChargingScreen(
             .padding(horizontal = 24.dp, vertical = 12.dp)
     ) {
 
+        val statusText = when {
+            uiState.showChargingCompleteDialog -> "Charging Complete"
+            uiState.showInterruptedDialog -> "Charging Interrupted"
+            !uiState.isCharging -> "Charging Stopped"
+            else -> "Charging"
+        }
+
         // 1. CHARGING INFORMATION
         Row(
             modifier = Modifier.fillMaxWidth().weight(1.4f),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Charging", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
-                Spacer(modifier = Modifier.height(7.dp))
-                Text(
-                    "${uiState.timeRemainingMin} min remaining",
-                    fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    "to reach ${uiState.targetSoc}%",
-                    fontSize = 14.sp, color = Color(0xFF697782)
-                )
+                Text(statusText, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830))
+                if (uiState.isCharging) {
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Text(
+                        "${uiState.timeRemainingMin} min remaining",
+                        fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF202830)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "to reach ${uiState.targetSoc}%",
+                        fontSize = 14.sp, color = Color(0xFF697782)
+                    )
+                }
             }
 
             Row(
@@ -82,21 +91,33 @@ fun ChargingScreen(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.Top
             ) {
-                Button(
-                    onClick = { showStopDialog = true },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFD4DAE0),
-                        contentColor = Color(0xFF202830)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .width(200.dp)
-                        .height(40.dp),
-                    contentPadding = PaddingValues(0.dp)
-                ) { Text(
-                    text = "Stop Charging",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                ) }
+                if (uiState.isCharging) {
+                    Button(
+                        onClick = { showStopDialog = true },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFD4DAE0),
+                            contentColor = Color(0xFF202830)
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.width(200.dp).height(40.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("Stop Charging", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+                } else {
+                    Button(
+                        onClick = { onResumeCharging() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFD4DAE0),
+                            contentColor = Color(0xFF202830)
+                        ),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.width(200.dp).height(40.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("Resume Charging", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
             }
         }
 
@@ -117,7 +138,7 @@ fun ChargingScreen(
             VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
             StatItem("+${uiState.energyAddedKwh.toInt()} kWh", "Energy Added", Modifier.weight(1f))
             VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
-            StatItem("${uiState.timeRemainingMin} min", "Time Remaining", Modifier.weight(1f))
+            StatItem(  "${uiState.timeToEmptyMin} min", "Time Remaining", Modifier.weight(1f))
             VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
             StatItem("${uiState.estimatedRangeKm} km", "Estimated Range ⓘ", Modifier.weight(1f))
         }
@@ -192,7 +213,7 @@ fun ChargingScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     SessionRow("Session Started", uiState.sessionStartTime)
                     Spacer(modifier = Modifier.height(2.dp))
-                    SessionRow("Duration", "${uiState.timeRemainingMin} min")
+                    SessionRow("Duration", "${uiState.timeToEmptyMin} min")
                     Spacer(modifier = Modifier.height(2.dp))
                     SessionRow("Energy Added", "${uiState.energyAddedKwh.toInt()} kWh")
                     Spacer(modifier = Modifier.height(2.dp))
@@ -255,7 +276,7 @@ fun ChargingScreenPreview() {
         uiState = ChargingUiState(),
         onSetChargeLimit = {},
         onSetSchedule = { _, _, _ -> },
-        onInterruptCharging = {},
+        //onInterruptCharging = {},
         onResumeCharging = {},
         onStopCharging = {},
         onDismissInterrupted = {},

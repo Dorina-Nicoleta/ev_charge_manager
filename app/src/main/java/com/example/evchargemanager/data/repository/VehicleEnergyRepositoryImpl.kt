@@ -24,4 +24,8 @@ class VehicleEnergyRepositoryImpl(
     override suspend fun interruptCharging(): Result<Unit> = runCatching {  // ← NOU
         carPropertyFlows.interruptCharging()
     }
+
+    override suspend fun resumeCharging(): Result<Unit> = runCatching {
+        carPropertyFlows.resumeCharging()
+    }
 }
