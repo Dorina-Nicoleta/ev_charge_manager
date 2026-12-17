@@ -64,17 +64,15 @@ class CarPropertyFlows(
 
 
                 if (
-                    effectiveIsCharging &&
-                    effectivePowerKw > 0.0 &&
                     currentSoc != null &&
                     capacity != null &&
                     capacity > 0.0
                 ) {
-                    if (currentSoc < chargeLimit) {
-                        val newSoc = (currentSoc + 1.0).coerceAtMost(chargeLimit)
-                        // Energy added for +1% SOC
-                        val energyAddedForOnePercent = capacity / 100.0
-                        val newEnergy = (energyAdded ?: 0.0) + energyAddedForOnePercent
+                    if (currentSoc < chargeLimit && effectiveIsCharging) {
+                        // Crește SOC din 0.5 în 0.5
+                        val newSoc = (currentSoc + 0.5).coerceAtMost(chargeLimit)
+                        val energyAddedForHalfPercent = capacity / 200.0
+                        val newEnergy = (energyAdded ?: 0.0) + energyAddedForHalfPercent
 
                         kuksaClient.publishValue(
                             "Vehicle.Battery.CurrentSOC",
@@ -86,8 +84,7 @@ class CarPropertyFlows(
                         )
 
                         Log.d(TAG, "Simulated SOC: $currentSoc -> $newSoc (limit $chargeLimit)")
-                    } else {
-                        // Am atins limita — oprim încărcarea automat
+                    } else if (currentSoc >= chargeLimit) {
                         Log.i(TAG, "Charge limit reached ($currentSoc >= $chargeLimit). Stopping charging.")
                         kuksaClient.publishValue(
                             "Vehicle.Charging.IsCharging",

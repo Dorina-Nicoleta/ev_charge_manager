@@ -50,9 +50,9 @@ fun ChargingScreen(
     ) {
 
         val statusText = when {
-            uiState.showChargingCompleteDialog -> "Charging Complete"
+            uiState.currentSoc >= uiState.targetSoc -> "Charging Complete"
             uiState.showInterruptedDialog -> "Charging Interrupted"
-            !uiState.isCharging -> "Charging Stopped"
+            uiState.isStoppedByUser -> "Charging Stopped"
             else -> "Charging"
         }
 
@@ -115,7 +115,7 @@ fun ChargingScreen(
                         modifier = Modifier.width(200.dp).height(40.dp),
                         contentPadding = PaddingValues(0.dp)
                     ) {
-                        Text("Resume Charging", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("Start Charging", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -123,7 +123,8 @@ fun ChargingScreen(
 
         // 2. IMAGE
         Image(
-            painter = painterResource(id = R.drawable.electric_car),
+            painter = painterResource(
+                id = if (uiState.isCharging) R.drawable.electric_car else R.drawable.electric_car_2),
             contentDescription = "Electric car charging",
             modifier = Modifier.fillMaxWidth().weight(2.6f),
             contentScale = ContentScale.Fit
@@ -138,7 +139,7 @@ fun ChargingScreen(
             VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
             StatItem("+${uiState.energyAddedKwh.toInt()} kWh", "Energy Added", Modifier.weight(1f))
             VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
-            StatItem(  "${uiState.timeToEmptyMin} min", "Time Remaining", Modifier.weight(1f))
+            StatItem(    "${formatMinutesToHhMm(uiState.timeToEmptyMin)}", "Time Remaining", Modifier.weight(1f))
             VerticalDivider(modifier = Modifier.height(32.dp), color = Color(0xFFCCD3DA))
             StatItem("${uiState.estimatedRangeKm} km", "Estimated Range ⓘ", Modifier.weight(1f))
         }
@@ -213,7 +214,7 @@ fun ChargingScreen(
                     Spacer(modifier = Modifier.height(4.dp))
                     SessionRow("Session Started", uiState.sessionStartTime)
                     Spacer(modifier = Modifier.height(2.dp))
-                    SessionRow("Duration", "${uiState.timeToEmptyMin} min")
+                    SessionRow("Duration", formatMinutesToHhMm(uiState.sessionDurationMin))
                     Spacer(modifier = Modifier.height(2.dp))
                     SessionRow("Energy Added", "${uiState.energyAddedKwh.toInt()} kWh")
                     Spacer(modifier = Modifier.height(2.dp))
@@ -267,6 +268,12 @@ fun ChargingScreen(
             onConfirm = { onDismissChargingComplete() }
         )
     }
+
+}
+private fun formatMinutesToHhMm(totalMinutes: Int): String {
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return "%02d:%02d".format(hours, minutes)
 }
 
 @Preview(widthDp = 1408, heightDp = 792)

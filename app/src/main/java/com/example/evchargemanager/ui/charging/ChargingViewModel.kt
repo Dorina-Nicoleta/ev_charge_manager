@@ -35,13 +35,15 @@ class ChargingViewModel(
     private var hasShownCompleteDialog = false
     private var isStoppedByUser = false
     private var sessionStartMillis: Long? = null
+    private var lastKuksaIsCharging = false
+
 
     fun setChargeLimit(limit: Int) {
-        // Actualizează local imediat (UI responsive)
-        _uiState.update { it.copy(targetSoc = limit.toDouble()) }
+        // Update locally (UI responsive)
+        _uiState.update { it.copy(targetSoc = limit.toDouble(), isStoppedByUser = false) }
         hasShownCompleteDialog = false
 
-        // Trimite comanda către Kuksa (opțional)
+        // Send command to Kuksa (optional)
         viewModelScope.launch {
             setChargeLimitUseCase(limit)
                 .onFailure { error ->
@@ -68,6 +70,7 @@ class ChargingViewModel(
                     _uiState.update {
                         it.copy(
                             isCharging = false,
+                            isStoppedByUser = true,
                             powerKw = 0.0,
                             interruptionReason = null,
                             showInterruptedDialog = false,
@@ -110,6 +113,7 @@ class ChargingViewModel(
                     _uiState.update {
                         it.copy(
                             isCharging = true,
+                            isStoppedByUser = false,
                             interruptionReason = null,
                             showInterruptedDialog = false,
                             errorMessage = null
@@ -150,13 +154,23 @@ class ChargingViewModel(
                 Log.i("KUKSA", "Connection successful: $serverInfo")
 
                 observeCharging().collect { status ->
+                    // Detec Tranzition false -> true in Kuksa
+                    if (status.isCharging && !lastKuksaIsCharging && isStoppedByUser) {
+                        isStoppedByUser = false
+                        _uiState.update { it.copy(isStoppedByUser = false) }
+                        Log.i("ChargingViewModel", "Kuksa IsCharging became true - resetting isStoppedByUser")
+                    }
+                    lastKuksaIsCharging = status.isCharging
                     val effectiveIsCharging = if (isStoppedByUser) false else status.isCharging
                     val effectivePowerKw = if (isStoppedByUser) 0.0 else status.powerKw
 
                     val currentTargetSoc = _uiState.value.targetSoc
 
-                    // Timp rămas până la încărcare: 1% = 2 "minute" simulate
-                    // (fiecare secundă reală = 1 minut în simulare)
+                    if (status.currentSoc < _uiState.value.targetSoc) {
+                        hasShownCompleteDialog = false
+                    }
+
+                    // Remaining Time util Charging Complete
                     val remainingChargeMin = if (
                         effectiveIsCharging &&
                         status.currentSoc < currentTargetSoc
@@ -165,7 +179,13 @@ class ChargingViewModel(
                         (remainingPercent * 2.0).toInt().coerceAtLeast(1)
                     } else 0
 
-                    // Timp rămas până la descărcare (minute)
+                    // Session Duration
+                    val sessionDurationMin = sessionStartMillis?.let { start ->
+                        val now = System.currentTimeMillis()
+                        ((now - start) / 1000 / 60).toInt().coerceAtLeast(0)
+                    } ?: 0
+
+                    // Remaining time until empty battery
                     val remainingDischargeMin = if (status.currentSoc > 0.0) {
                         val capacity = if (status.batteryCapacityKwh > 0.0) status.batteryCapacityKwh else 75.0
                         val consumption = if (status.consumptionKwhPer100Km > 0.0) status.consumptionKwhPer100Km else 15.0
@@ -176,13 +196,13 @@ class ChargingViewModel(
                         (hours * 60).toInt().coerceAtLeast(0)
                     } else 0
 
-                    // Autonomie estimată (km)
+                    // Estimated autonomy (km)
                     val estimatedRangeKm = if (status.consumptionKwhPer100Km > 0.0 && status.batteryCapacityKwh > 0.0) {
                         val energyRemaining = status.currentSoc / 100.0 * status.batteryCapacityKwh
                         (energyRemaining / status.consumptionKwhPer100Km * 100.0).toInt().coerceAtLeast(0)
                     } else 0
 
-                    // Detectează începutul sesiunii
+                    // Detect Start Session
                     if (effectiveIsCharging && sessionStartMillis == null) {
                         sessionStartMillis = System.currentTimeMillis()
                     }
@@ -197,12 +217,14 @@ class ChargingViewModel(
                         currentState.copy(
                             currentSoc = status.currentSoc,
                             isCharging = effectiveIsCharging,
+                            isStoppedByUser = isStoppedByUser,
                             powerKw = effectivePowerKw,
                             energyAddedKwh = status.energyAddedKwh,
                             timeRemainingMin = remainingChargeMin,
                             timeToEmptyMin = (estimatedRangeKm / speed * 60).toInt(),
                             estimatedRangeKm = estimatedRangeKm,
-                            sessionStartTime = sessionStartText
+                            sessionStartTime = sessionStartText,
+                            sessionDurationMin = sessionDurationMin
                         )
                     }
 
